@@ -1,0 +1,777 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Attachment Logbook</title>
+<meta name="theme-color" content="#1f5fae">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&display=swap">
+<style>
+/* standalone reset */
+:root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+body { margin: 0; }
+[hidden] { display: none !important; }
+:root {
+  /* Layout: the app chrome (tabs, week picker) sits on a grey desk; the log-book pages are white paper sheets in Times-style type with ruled tables and dotted lines, as in the printed book. */
+  --desk: #dcdee0;
+  --chrome: #ffffff;
+  --chrome-ink: #1b1f23;
+  --chrome-muted: #5c666e;
+  --chrome-line: #b9c0c6;
+  --accent: #1f5fae;
+  --on-accent: #ffffff;
+  --warn-bg: #fff1d6;
+  --warn-ink: #7a4300;
+  --danger: #b3261e;
+  --ok: #1d7448;
+  --paper: #ffffff;
+  --paper-ink: #111111;
+  --paper-dim: #555555;
+  --paper-hl: #fff3b8;
+  --paper-accent: #1f5fae;
+  --sheet-edge: #c4c7ca;
+  --font-ui: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-paper: 'Tinos', 'Times New Roman', Times, serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk: #1b1d20;
+    --chrome: #272b30;
+    --chrome-ink: #e8ecef;
+    --chrome-muted: #9aa5ad;
+    --chrome-line: #434a51;
+    --accent: #7ab0ee;
+    --on-accent: #0b1c30;
+    --warn-bg: #3a2c12;
+    --warn-ink: #f0c27a;
+    --danger: #f08a82;
+    --ok: #5bc48f;
+    --sheet-edge: #000000;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --desk: #1b1d20;
+  --chrome: #272b30;
+  --chrome-ink: #e8ecef;
+  --chrome-muted: #9aa5ad;
+  --chrome-line: #434a51;
+  --accent: #7ab0ee;
+  --on-accent: #0b1c30;
+  --warn-bg: #3a2c12;
+  --warn-ink: #f0c27a;
+  --danger: #f08a82;
+  --ok: #5bc48f;
+  --sheet-edge: #000000;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--desk);
+  color: var(--chrome-ink);
+  font: 16px/1.5 var(--font-ui);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 16px 48px;
+}
+.wrap { max-width: 1100px; margin-inline: auto; display: flex; flex-direction: column; gap: 14px; }
+h1, h2, h3, p { margin: 0; }
+h1 { font: 600 18px/1.2 var(--font-ui); }
+
+/* app chrome */
+.bar { display: flex; flex-direction: column; gap: 10px; }
+.bar-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.status { font: 13px var(--font-ui); background: none; border: 0; padding: 4px 0; color: var(--chrome-muted); cursor: default; }
+.status[data-kind="saved"] { color: var(--ok); }
+.status[data-kind="error"] { color: var(--danger); text-decoration: underline; cursor: pointer; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--chrome-line); border-radius: 8px; overflow: hidden; background: var(--chrome); }
+.tab { font: 500 14px var(--font-ui); min-height: 42px; border: 0; background: transparent; color: var(--chrome-ink); cursor: pointer; }
+.tab[aria-selected="true"] { background: var(--accent); color: var(--on-accent); }
+.weeknav { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center; }
+.iconbtn { min-height: 44px; border: 1px solid var(--chrome-line); background: var(--chrome); color: var(--chrome-ink); border-radius: 8px; font-size: 20px; line-height: 1; cursor: pointer; }
+#wk-select { width: 100%; min-height: 44px; font: 500 15px var(--font-ui); background: var(--chrome); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: 8px; padding: 0 10px; }
+.weekmeta { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--chrome-muted); }
+.btn { font: 500 14px var(--font-ui); min-height: 40px; padding: 8px 14px; background: var(--chrome); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: 8px; cursor: pointer; }
+.btn.small { min-height: 34px; padding: 4px 12px; font-size: 13px; }
+.btn:hover, .iconbtn:hover { border-color: var(--accent); }
+.note { font-size: 14px; color: var(--warn-ink); background: var(--warn-bg); border-radius: 8px; padding: 10px 12px; }
+.hintbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+#toast { font-size: 13px; color: var(--chrome-muted); min-height: 1em; }
+.cap { font-size: 13px; color: var(--chrome-muted); }
+:where(button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* pages */
+.pages { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (min-width: 1000px) { #view-week { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+#view-details { max-width: 680px; width: 100%; margin-inline: auto; }
+.sheet {
+  background: var(--paper);
+  color: var(--paper-ink);
+  color-scheme: light;
+  font: 16px/1.45 var(--font-paper);
+  padding: 30px 26px 34px;
+  border: 1px solid var(--sheet-edge);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+  min-width: 0;
+}
+@media (max-width: 480px) { .sheet { padding: 22px 14px 26px; } }
+.sheet :where(button, input, select, textarea):focus-visible { outline: 2px solid var(--paper-accent); outline-offset: 1px; }
+.sheet h2, .sheet h3 { font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0; }
+.title { text-align: center; margin-bottom: 26px; display: flex; flex-direction: column; gap: 2px; }
+.title .inst { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+.title h2 { font-size: 18px; }
+.title .dept { font-style: italic; font-weight: 700; font-size: 16px; margin-top: 4px; }
+.sec { margin: 22px 0 14px; }
+.drow { display: grid; grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr); gap: 4px 12px; align-items: end; margin-bottom: 14px; }
+@media (max-width: 520px) { .drow { grid-template-columns: minmax(0, 1fr); } }
+.sheet label, .sheet .lab { font-weight: 700; font-size: 15px; }
+.dot {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  font: 16px var(--font-paper);
+  color: var(--paper-ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 2px dotted var(--paper-ink);
+  border-radius: 0;
+  padding: 2px 2px;
+}
+.period { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; }
+.period .dot { flex: 1 1 8rem; width: auto; }
+
+/* weekly progress table */
+.fill { display: inline-block; min-width: 6.5rem; text-align: center; border-bottom: 2px dotted var(--paper-ink); font-weight: 400; text-transform: none; padding: 0 6px; }
+.prog-title { margin-bottom: 14px; line-height: 1.9; }
+.prog { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.prog col.day { width: 4.4rem; }
+.prog th, .prog td { border: 1px solid var(--paper-ink); text-align: left; vertical-align: top; padding: 0; }
+.prog th { padding: 9px 8px; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+.prog td.day { padding: 9px 8px; font-weight: 700; font-size: 15px; }
+.prog td.day .dd { display: block; font-weight: 400; font-size: 12px; color: var(--paper-dim); margin-top: 2px; }
+.prog td.day.today { background: var(--paper-hl); }
+.prog td.desc textarea {
+  display: block;
+  width: 100%;
+  min-height: 8rem;
+  padding: 9px 8px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  color: var(--paper-ink);
+  font: 16px/1.45 var(--font-paper);
+  resize: none;
+}
+.prog td.desc textarea:focus-visible { outline-offset: -3px; }
+
+/* weekly summary */
+.lined {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  resize: none;
+  color: var(--paper-ink);
+  font: 16px var(--font-paper);
+  line-height: 1.9em;
+  background-color: transparent;
+  background-image: radial-gradient(circle at 1px calc(100% - 1px), var(--paper-ink) 0.8px, transparent 1px);
+  background-size: 4px 1.9em;
+  background-repeat: repeat;
+  background-attachment: local;
+  background-origin: content-box;
+}
+.sum-title { margin-bottom: 8px; }
+.srow { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 6px 10px; margin: 20px 0 22px; }
+.srow .leader { flex: 1 1 3rem; min-width: 3rem; height: 1.7em; border-bottom: 2px dotted var(--paper-ink); }
+.srow .dot { flex: 0 0 9.5rem; width: 9.5rem; }
+.block { margin-top: 24px; display: flex; flex-direction: column; gap: 6px; }
+
+.copybox { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--chrome-line); border-radius: 10px; padding: 12px; background: var(--chrome); }
+.copybox textarea { width: 100%; min-height: 9rem; font: 13px/1.4 ui-monospace, Menlo, monospace; background: var(--desk); color: var(--chrome-ink); border: 1px solid var(--chrome-line); border-radius: 6px; padding: 8px; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="bar">
+    <div class="bar-top">
+      <h1>Student’s Log-Book</h1>
+      <button type="button" class="status" id="status" data-kind="connecting">Connecting…</button>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Log-book sections">
+      <button type="button" class="tab" id="tab-week" role="tab" aria-selected="true">Weekly pages</button>
+      <button type="button" class="tab" id="tab-details" role="tab" aria-selected="false">Student details</button>
+    </div>
+    <div class="weeknav" id="weeknav">
+      <button type="button" class="iconbtn" id="wk-prev" aria-label="Previous week">‹</button>
+      <select id="wk-select" aria-label="Choose a week"></select>
+      <button type="button" class="iconbtn" id="wk-next" aria-label="Next week">›</button>
+    </div>
+    <div class="weekmeta" id="weekmeta">
+      <button type="button" class="btn small" id="wk-today">Go to this week</button>
+      <span id="wkProgress"></span>
+    </div>
+  </header>
+
+  <p class="note" id="syncNote" hidden></p>
+  <div class="note hintbar" id="startHint" hidden>
+    <span>Weeks are counted from this week for now. Add your attachment start date so the numbers match your book.</span>
+    <button type="button" class="btn small" id="hint-go">Student details</button>
+  </div>
+
+  <div class="pages" id="view-week">
+    <section class="sheet" aria-labelledby="progTitle">
+      <h2 class="prog-title" id="progTitle">WEEK PROGRESS</h2>
+      <table class="prog">
+        <colgroup><col class="day"><col></colgroup>
+        <thead><tr><th scope="col">Day</th><th scope="col">Description of work done and new skills learnt</th></tr></thead>
+        <tbody id="prog-body"></tbody>
+      </table>
+    </section>
+
+    <section class="sheet" aria-labelledby="sumTitle">
+      <h2 class="sum-title" id="sumTitle">WEEK SUMMARY</h2>
+      <label class="lab" for="w-summary" style="position:absolute;left:-9999px">Week summary</label>
+      <textarea class="lined" id="w-summary" data-min="10" rows="10"></textarea>
+
+      <div class="srow">
+        <span class="lab">Student’s Signature</span><span class="leader" aria-hidden="true"></span>
+        <label for="w-sdate">Date</label><input class="dot" type="date" id="w-sdate">
+      </div>
+
+      <div class="block">
+        <label for="w-comments">Comments by Supervisor:</label>
+        <textarea class="lined" id="w-comments" data-min="6" rows="6"></textarea>
+      </div>
+
+      <div class="block">
+        <label for="w-supname">Supervisor’s Name:</label>
+        <input class="dot" type="text" id="w-supname">
+      </div>
+
+      <div class="srow">
+        <span class="lab">Signature</span><span class="leader" aria-hidden="true"></span>
+        <label for="w-supdate">Date</label><input class="dot" type="date" id="w-supdate">
+      </div>
+    </section>
+  </div>
+
+  <div class="pages" id="view-details" hidden>
+    <section class="sheet" aria-label="Student and organisation details">
+      <div class="title">
+        <p class="inst">TelOne Centre for Learning</p>
+        <h2>Industrial Attachment</h2>
+        <h2>Student’s Log-Book</h2>
+        <p class="dept">Technical Training Department</p>
+      </div>
+
+      <h3 class="sec">Student details</h3>
+      <div class="drow"><label for="p-name">Name of student:</label><input class="dot" type="text" id="p-name"></div>
+      <div class="drow"><label for="p-reg">Registration Number:</label><input class="dot" type="text" id="p-reg"></div>
+      <div class="drow"><label for="p-programme">Programme:</label><input class="dot" type="text" id="p-programme"></div>
+      <div class="drow">
+        <span class="lab">Attachment Period:</span>
+        <div class="period">
+          <label for="p-start">From</label><input class="dot" type="date" id="p-start">
+          <label for="p-end">To</label><input class="dot" type="date" id="p-end">
+        </div>
+      </div>
+
+      <h3 class="sec">Attaching organisation’s details</h3>
+      <div class="drow"><label for="p-company">Name of company:</label><input class="dot" type="text" id="p-company"></div>
+      <div class="drow"><label for="p-supname">Industrial Supervisor’s Name:</label><input class="dot" type="text" id="p-supname"></div>
+      <div class="drow"><label for="p-suptitle">Industrial Supervisor’s Title:</label><input class="dot" type="text" id="p-suptitle"></div>
+      <div class="drow"><label for="p-contact">Official Contact Number:</label><input class="dot" type="text" id="p-contact" inputmode="tel"></div>
+    </section>
+    <p class="cap">Your start date sets the week numbers on the weekly pages. The supervisor’s name is filled in on each week’s summary page.</p>
+  </div>
+
+  <div class="tools" id="tools">
+    <button type="button" class="btn small" id="exp-copy">Copy this week</button>
+    <span id="dl-tools" hidden>
+      <button type="button" class="btn small" id="exp-csv">Download CSV</button>
+      <button type="button" class="btn small" id="exp-txt">Download text</button>
+    </span>
+    <span id="toast" role="status"></span>
+  </div>
+  <div class="copybox" id="copyBox" hidden>
+    <p class="cap">Your browser blocked copying. Select all and copy from here.</p>
+    <textarea id="copyArea" readonly></textarea>
+    <button type="button" class="btn small" id="copyClose" style="align-self:flex-start">Close</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var LS_KEY = 'attachment-logbook-v2';
+  var DAYS = ['mon', 'tue', 'wed', 'thu', 'fri'];
+  var DAY_LABEL = { mon: 'MON', tue: 'TUE', wed: 'WED', thu: 'THUR', fri: 'FRI' };
+  var DEFAULT_PROFILE = {
+    name: 'Ngonidzashe Liombo', regNo: '', programme: 'Diploma in Telecommunications Engineering',
+    startDate: '', endDate: '', company: '', supName: '', supTitle: '', contact: ''
+  };
+  var PROFILE_FIELDS = { name: 'p-name', regNo: 'p-reg', programme: 'p-programme', startDate: 'p-start', endDate: 'p-end', company: 'p-company', supName: 'p-supname', supTitle: 'p-suptitle', contact: 'p-contact' };
+  var WEEK_FIELDS = { mon: 'd-mon', tue: 'd-tue', wed: 'd-wed', thu: 'd-thu', fri: 'd-fri', summary: 'w-summary', studentDate: 'w-sdate', supComments: 'w-comments', supName: 'w-supname', supDate: 'w-supdate' };
+
+  var profile = Object.assign({}, DEFAULT_PROFILE);
+  var weeks = new Map();
+  var currentWeek = '';
+  var view = 'week';
+  var mode = 'pending'; // pending | cloud | local
+  var weeksCol = null, profileRef = null, dlApi = null, profileLoaded = false;
+  var rev = 0, savedRev = 0, inFlight = false, rerun = false, timer = null, wantFlush = false;
+  var profTimer = null, profWant = false, toastTimer = null, scrolled = false;
+
+  function $(s) { return document.querySelector(s); }
+  function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
+  function mondayOf(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); return addDays(x, -((x.getDay() + 6) % 7)); }
+  function today() { return ymd(new Date()); }
+  var fmtShort = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  var fmtDM = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short' });
+  var fmtDMY = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  var DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+  function h(tag, props) {
+    var el = document.createElement(tag);
+    if (props) {
+      for (var k in props) {
+        var v = props[k];
+        if (k === 'class') el.className = v;
+        else if (k === 'text') el.textContent = v;
+        else if (k.slice(0, 2) === 'on') el.addEventListener(k.slice(2), v);
+        else el.setAttribute(k, v);
+      }
+    }
+    for (var i = 2; i < arguments.length; i++) {
+      var c = arguments[i];
+      if (c == null || c === false) continue;
+      el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+    }
+    return el;
+  }
+
+  /* ---------- weeks ---------- */
+  function effStart() { return DATE_RE.test(profile.startDate || '') ? mondayOf(parse(profile.startDate)) : mondayOf(new Date()); }
+  function weekNum(mon) { return Math.round((parse(mon) - effStart()) / (7 * 864e5)) + 1; }
+  function totalWeeks() {
+    if (!DATE_RE.test(profile.startDate || '') || !DATE_RE.test(profile.endDate || '')) return null;
+    var n = Math.round((mondayOf(parse(profile.endDate)) - mondayOf(parse(profile.startDate))) / (7 * 864e5)) + 1;
+    return n >= 1 ? n : null;
+  }
+  function weekList() {
+    var cur = mondayOf(new Date()), lo = effStart(), hi = cur;
+    if (cur < lo) lo = cur;
+    weeks.forEach(function (w, k) { var m = parse(k); if (m < lo) lo = m; if (m > hi) hi = m; });
+    if (currentWeek) { var cw = parse(currentWeek); if (cw > hi) hi = cw; if (cw < lo) lo = cw; }
+    if (DATE_RE.test(profile.endDate || '')) { var em = mondayOf(parse(profile.endDate)); if (em > hi) hi = em; }
+    var out = [];
+    for (var d = lo, i = 0; d <= hi && i < 130; d = addDays(d, 7), i++) out.push(ymd(d));
+    return out;
+  }
+  function rangeLabel(mon) {
+    var a = parse(mon), b = addDays(a, 4);
+    return a.getMonth() === b.getMonth() ? a.getDate() + '–' + fmtDM.format(b) : fmtDM.format(a) + ' – ' + fmtDM.format(b);
+  }
+  function emptyCount(mon, t) {
+    var w = weeks.get(mon) || {}, n = 0;
+    for (var i = 0; i < 5; i++) {
+      if (ymd(addDays(parse(mon), i)) < t && !(w[DAYS[i]] || '').trim()) n++;
+    }
+    return n;
+  }
+  function hasContent(w) {
+    var any = DAYS.some(function (k) { return (w[k] || '').trim(); });
+    return any || !!((w.summary || '') + (w.supComments || '')).trim() || !!w.studentDate || !!w.supDate;
+  }
+
+  /* ---------- form helpers ---------- */
+  function setVal(sel, v) { var el = $(sel); v = String(v == null ? '' : v); if (el.value !== v) el.value = v; }
+  function autosize(ta) {
+    ta.style.height = 'auto';
+    var cs = getComputedStyle(ta), lines = +ta.dataset.min, min = 0;
+    if (lines) min = lines * (parseFloat(cs.lineHeight) || 0); else min = parseFloat(cs.minHeight) || 0;
+    ta.style.height = Math.max(ta.scrollHeight, min) + 'px';
+  }
+  function autosizeAll() { document.querySelectorAll('#view-week textarea').forEach(autosize); }
+
+  function fillWeek(mon) {
+    var d = weeks.get(mon) || {};
+    DAYS.forEach(function (k) { setVal('#' + WEEK_FIELDS[k], d[k] || ''); });
+    setVal('#w-summary', d.summary || '');
+    setVal('#w-sdate', d.studentDate || '');
+    setVal('#w-comments', d.supComments || '');
+    setVal('#w-supname', d.supName || profile.supName || '');
+    setVal('#w-supdate', d.supDate || '');
+    autosizeAll();
+  }
+  function readWeek() {
+    var w = { monday: currentWeek };
+    Object.keys(WEEK_FIELDS).forEach(function (k) { w[k] = $('#' + WEEK_FIELDS[k]).value; });
+    w.updatedAt = new Date().toISOString();
+    return w;
+  }
+  function fillProfile() {
+    Object.keys(PROFILE_FIELDS).forEach(function (k) { setVal('#' + PROFILE_FIELDS[k], profile[k] || ''); });
+  }
+
+  /* ---------- storage ---------- */
+  function lsRead() {
+    try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null') || { weeks: {}, profile: {} }; }
+    catch (e) { return { weeks: {}, profile: {} }; }
+  }
+  function lsWrite(o) { try { localStorage.setItem(LS_KEY, JSON.stringify(o)); return true; } catch (e) { return false; } }
+  async function writeWeek(w) {
+    if (mode === 'cloud') {
+      try { await weeksCol.doc(w.monday).set(w); }
+      catch (err) {
+        if (err && err.code === 'unavailable') { await sleep(400 + Math.random() * 600); await weeksCol.doc(w.monday).set(w); }
+        else throw err;
+      }
+    } else {
+      var o = lsRead(); o.weeks[w.monday] = w;
+      if (!lsWrite(o)) throw { code: 'storage' };
+    }
+  }
+
+  /* ---------- status ---------- */
+  function setStatus(kind, err) {
+    var el = $('#status'), t = '';
+    if (kind === 'idle') t = 'Saves automatically';
+    else if (kind === 'typing') t = 'Unsaved changes';
+    else if (kind === 'saving') t = 'Saving…';
+    else if (kind === 'connecting') t = 'Connecting…';
+    else if (kind === 'saved') { var n = new Date(); t = 'Saved ' + pad(n.getHours()) + ':' + pad(n.getMinutes()) + (mode === 'local' ? ' · this device only' : ''); }
+    else if (kind === 'error') t = (err && err.code === 'invalid_argument') ? 'This account can view but not edit' : 'Couldn’t save. Tap to retry';
+    el.textContent = t;
+    el.dataset.kind = kind;
+  }
+  function note(msg) { var el = $('#syncNote'); el.textContent = msg; el.hidden = !msg; }
+  function toast(msg) {
+    var el = $('#toast'); el.textContent = msg;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { el.textContent = ''; }, 3500);
+  }
+
+  /* ---------- autosave ---------- */
+  function touch() { rev++; setStatus('typing'); clearTimeout(timer); timer = setTimeout(flush, 1200); }
+  async function flush() {
+    clearTimeout(timer);
+    if (rev === savedRev) return;
+    if (mode === 'pending') { wantFlush = true; return; }
+    if (inFlight) { rerun = true; return; }
+    var w = readWeek(), startRev = rev;
+    if (!hasContent(w) && !weeks.has(w.monday)) { savedRev = startRev; setStatus('idle'); return; }
+    inFlight = true; setStatus('saving');
+    try {
+      await writeWeek(w);
+      weeks.set(w.monday, w);
+      savedRev = startRev;
+      setStatus(rev === startRev ? 'saved' : 'typing');
+      renderAll();
+    } catch (err) { setStatus('error', err); }
+    inFlight = false;
+    if (rerun) { rerun = false; flush(); }
+  }
+  async function settle() {
+    var t = 0;
+    while (mode === 'pending' && t < 12000) { await sleep(100); t += 100; }
+    while (inFlight) await sleep(40);
+    if (rev !== savedRev) { await flush(); while (inFlight) await sleep(40); }
+  }
+  async function openWeek(mon) {
+    clearTimeout(timer);
+    await settle();
+    currentWeek = mon;
+    savedRev = rev;
+    fillWeek(mon);
+    setStatus('idle');
+    renderAll();
+  }
+  function scrollToToday() {
+    var c = document.querySelector('.prog td.day.today');
+    if (c) c.closest('tr').scrollIntoView({ block: 'center' });
+  }
+
+  /* ---------- profile ---------- */
+  function applyProfile(d) {
+    Object.keys(PROFILE_FIELDS).forEach(function (k) { if (typeof d[k] === 'string') profile[k] = d[k]; });
+    var active = document.activeElement;
+    if (!(active && active.id && active.id.indexOf('p-') === 0)) fillProfile();
+    if (!$('#w-supname').value && profile.supName && rev === savedRev) setVal('#w-supname', profile.supName);
+  }
+  async function saveProfile() {
+    clearTimeout(profTimer);
+    if (mode === 'pending') { profWant = true; return; }
+    var data = Object.assign({}, profile);
+    try {
+      if (mode === 'cloud') await profileRef.set(data);
+      else { var o = lsRead(); o.profile = data; lsWrite(o); }
+    } catch (e) { /* the next edit retries */ }
+  }
+
+  /* ---------- rendering ---------- */
+  function renderWeekChrome() {
+    var n = weekNum(currentWeek), mon = parse(currentWeek), fri = addDays(mon, 4), t = today();
+    var pt = $('#progTitle');
+    pt.textContent = '';
+    pt.append('WEEK ' + n + ' PROGRESS (FROM: ', h('span', { class: 'fill', text: fmtDMY.format(mon) }), ' TO: ', h('span', { class: 'fill', text: fmtDMY.format(fri) }), ')');
+    $('#sumTitle').textContent = 'WEEK ' + n + ' SUMMARY';
+    DAYS.forEach(function (k, i) {
+      var dt = addDays(mon, i), cell = $('#dc-' + k), isToday = ymd(dt) === t;
+      $('#dd-' + k).textContent = fmtDM.format(dt);
+      cell.classList.toggle('today', isToday);
+      if (isToday) cell.setAttribute('aria-current', 'date'); else cell.removeAttribute('aria-current');
+    });
+  }
+  function renderWeekNav() {
+    var t = today(), list = weekList();
+    var labels = list.map(function (m) {
+      var e = emptyCount(m, t);
+      return { m: m, text: 'Week ' + weekNum(m) + ' · ' + rangeLabel(m) + (e ? ' · ' + e + ' empty' : '') };
+    });
+    var sig = labels.map(function (l) { return l.m + l.text; }).join('|');
+    var sel = $('#wk-select');
+    if (sel.dataset.sig !== sig) {
+      sel.textContent = '';
+      labels.forEach(function (l) { sel.appendChild(h('option', { value: l.m, text: l.text })); });
+      sel.dataset.sig = sig;
+    }
+    sel.value = currentWeek;
+    var tot = totalWeeks(), n = weekNum(currentWeek);
+    $('#wkProgress').textContent = tot ? 'Week ' + n + ' of ' + tot : '';
+  }
+  function renderAll() {
+    renderWeekChrome();
+    renderWeekNav();
+    $('#startHint').hidden = !(profileLoaded && !profile.startDate && view === 'week');
+  }
+  function showView(v) {
+    view = v;
+    var wk = v === 'week';
+    $('#view-week').hidden = !wk;
+    $('#view-details').hidden = wk;
+    $('#weeknav').hidden = !wk;
+    $('#weekmeta').hidden = !wk;
+    $('#exp-copy').hidden = !wk;
+    $('#tab-week').setAttribute('aria-selected', wk ? 'true' : 'false');
+    $('#tab-details').setAttribute('aria-selected', wk ? 'false' : 'true');
+    renderAll();
+    if (wk) autosizeAll();
+  }
+
+  /* ---------- export ---------- */
+  function weekText(m) {
+    var d = weeks.get(m) || {}, n = weekNum(m), mon = parse(m), L = [];
+    L.push('WEEK ' + n + ' PROGRESS (FROM: ' + fmtDMY.format(mon) + ' TO: ' + fmtDMY.format(addDays(mon, 4)) + ')');
+    DAYS.forEach(function (k, i) {
+      L.push('\n' + DAY_LABEL[k] + ' (' + fmtDM.format(addDays(mon, i)) + '):\n' + ((d[k] || '').trim() || '—'));
+    });
+    L.push('\nWEEK ' + n + ' SUMMARY\n' + ((d.summary || '').trim() || '—'));
+    if (d.studentDate) L.push('Student’s signature date: ' + d.studentDate);
+    if ((d.supComments || '').trim()) L.push('\nComments by Supervisor:\n' + d.supComments.trim());
+    var sn = d.supName || profile.supName;
+    if (sn) L.push('Supervisor’s Name: ' + sn);
+    if (d.supDate) L.push('Supervisor’s signature date: ' + d.supDate);
+    return L.join('\n');
+  }
+  function sortedWeeks() { return Array.from(weeks.keys()).filter(function (k) { return hasContent(weeks.get(k)); }).sort(); }
+  function fullText() {
+    var p = profile, head = [
+      'INDUSTRIAL ATTACHMENT STUDENT’S LOG-BOOK',
+      'TelOne Centre for Learning · Technical Training Department\n',
+      p.name && 'Name of student: ' + p.name,
+      p.regNo && 'Registration Number: ' + p.regNo,
+      p.programme && 'Programme: ' + p.programme,
+      (p.startDate || p.endDate) && 'Attachment Period: From ' + (p.startDate || '…') + ' To ' + (p.endDate || '…'),
+      p.company && 'Name of company: ' + p.company,
+      p.supName && 'Industrial Supervisor’s Name: ' + p.supName,
+      p.supTitle && 'Industrial Supervisor’s Title: ' + p.supTitle,
+      p.contact && 'Official Contact Number: ' + p.contact
+    ].filter(Boolean);
+    return head.join('\n') + '\n\n' + sortedWeeks().map(weekText).join('\n\n----------\n\n') + '\n';
+  }
+  function q(s) {
+    if (typeof s === 'string' && /^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + String(s == null ? '' : s).replace(/"/g, '""') + '"';
+  }
+  function csv() {
+    var rows = [['Week', 'From', 'To', 'Mon', 'Tue', 'Wed', 'Thur', 'Fri', 'Week summary', 'Comments by supervisor', 'Supervisor name']];
+    sortedWeeks().forEach(function (m) {
+      var d = weeks.get(m), mon = parse(m);
+      rows.push([weekNum(m), m, ymd(addDays(mon, 4)), d.mon, d.tue, d.wed, d.thu, d.fri, d.summary, d.supComments, d.supName || profile.supName]);
+    });
+    return '﻿' + rows.map(function (r) { return r.map(q).join(','); }).join('\r\n');
+  }
+  async function download(name, text) {
+    if (!sortedWeeks().length) { toast('Nothing to export yet'); return; }
+    if (!dlApi) {
+      var url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' }));
+      var a = document.createElement('a');
+      a.href = url; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      toast('Saved ' + name);
+      return;
+    }
+    try { await dlApi.save({ filename: name, data: text }); toast('Saved ' + name); }
+    catch (err) { if (!err || err.code !== 'declined') toast('Couldn’t save the file'); }
+  }
+  function showCopyFallback(text) {
+    var box = $('#copyBox'), ta = $('#copyArea');
+    box.hidden = false; ta.value = text; ta.focus(); ta.select();
+    try { ta.setSelectionRange(0, text.length); } catch (e) { /* ignore */ }
+  }
+  function copyText(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () { toast('Week copied'); }, function () { showCopyFallback(text); });
+    } else showCopyFallback(text);
+  }
+
+  /* ---------- startup ---------- */
+  function use(name) {
+    try { return (window.claude && window.claude.use) ? window.claude.use(name).catch(function () { return null; }) : Promise.resolve(null); }
+    catch (e) { return Promise.resolve(null); }
+  }
+  function startLocal() {
+    mode = 'local';
+    var o = lsRead();
+    weeks = new Map(Object.keys(o.weeks || {}).map(function (k) { return [k, o.weeks[k]]; }));
+    profile = Object.assign({}, DEFAULT_PROFILE, o.profile || {});
+    profileLoaded = true;
+    fillProfile();
+    note('Your log-book is saved in this browser on this device only. Use Download CSV now and then as a backup.');
+    if (rev === savedRev) fillWeek(currentWeek);
+    setStatus(rev === savedRev ? 'idle' : 'typing');
+    renderAll();
+  }
+  /* Entries saved by the first version of this page (one per day) are moved into the weekly pages once. */
+  async function migrateV1(base) {
+    var old = await base.collection('entries').get();
+    if (old.empty) return;
+    var cur = await base.collection('weeks').get(), map = new Map();
+    cur.docs.forEach(function (d) { map.set(d.id, Object.assign({}, d.data())); });
+    for (var i = 0; i < old.docs.length; i++) {
+      var e = old.docs[i].data();
+      if (!e || !DATE_RE.test(e.date || '')) continue;
+      var dt = parse(e.date), wd = dt.getDay(), mon = ymd(mondayOf(dt));
+      var text = [e.activities, e.skills && ('Skills learnt: ' + e.skills), e.challenges && ('Challenges: ' + e.challenges)].filter(Boolean).join('\n');
+      if (text.trim()) {
+        var w = map.get(mon) || { monday: mon };
+        if (wd >= 1 && wd <= 5) {
+          var k = DAYS[wd - 1], prev = w[k] || '';
+          if (!prev.trim()) w[k] = text; else if (prev.indexOf(text) < 0) w[k] = prev + '\n' + text;
+        } else {
+          w.summary = (w.summary ? w.summary + '\n' : '') + fmtShort.format(dt) + ': ' + text;
+        }
+        w.updatedAt = new Date().toISOString();
+        await base.collection('weeks').doc(mon).set(w);
+        map.set(mon, w);
+      }
+      await base.collection('entries').doc(old.docs[i].id).delete();
+    }
+  }
+  async function startCloud(db, uid) {
+    var base = db.doc('data/users/' + uid + '/profile');
+    profileRef = base;
+    weeksCol = base.collection('weeks');
+    try { await Promise.race([migrateV1(base), sleep(4000)]); } catch (e) { /* nothing to move, or try again next visit */ }
+    mode = 'cloud';
+    var loadTimer = setTimeout(function () { note('Can’t reach your saved pages yet. What you see may be out of date.'); }, 10000);
+    base.onSnapshot(function (s) {
+      if (s.exists) applyProfile(s.data());
+      profileLoaded = true;
+      renderAll();
+    }, function () { profileLoaded = true; renderAll(); });
+    weeksCol.onSnapshot(function (s) {
+      if (!s.metadata.fromCache) { clearTimeout(loadTimer); note(''); }
+      var m = new Map();
+      s.docs.forEach(function (d) { m.set(d.id, d.data()); });
+      weeks = m;
+      if (rev === savedRev && !inFlight) fillWeek(currentWeek);
+      renderAll();
+    }, function () {
+      clearTimeout(loadTimer);
+      note('Your saved pages are unavailable right now. New changes may not be kept.');
+    });
+    setStatus(rev === savedRev ? 'idle' : 'typing');
+  }
+  async function init() {
+    var tb = $('#prog-body');
+    DAYS.forEach(function (k) {
+      var ta = h('textarea', { id: WEEK_FIELDS[k], rows: '5', 'aria-label': DAY_LABEL[k] + ': description of work done and new skills learnt' });
+      tb.appendChild(h('tr', null,
+        h('td', { class: 'day', id: 'dc-' + k }, h('span', { text: DAY_LABEL[k] }), h('span', { class: 'dd', id: 'dd-' + k })),
+        h('td', { class: 'desc' }, ta)));
+    });
+    Object.keys(WEEK_FIELDS).forEach(function (k) {
+      $('#' + WEEK_FIELDS[k]).addEventListener('input', function (ev) {
+        if (ev.target.tagName === 'TEXTAREA') autosize(ev.target);
+        touch();
+      });
+    });
+    currentWeek = ymd(mondayOf(new Date()));
+    fillProfile();
+    showView(location.hash === '#details' ? 'details' : 'week');
+    fillWeek(currentWeek);
+    renderAll();
+    if (view === 'week') setTimeout(function () { if (!scrolled) { scrolled = true; scrollToToday(); } }, 150);
+
+    var res = await Promise.all([use('db'), use('user'), use('downloads')]);
+    var db = res[0], user = res[1];
+    dlApi = res[2];
+    $('#dl-tools').hidden = false;
+    var uid = null;
+    if (db && user) { try { uid = await user.id(); } catch (e) { uid = null; } }
+    if (db && uid) await startCloud(db, uid); else startLocal();
+    if (wantFlush) { wantFlush = false; flush(); }
+    if (profWant) { profWant = false; saveProfile(); }
+  }
+
+  /* ---------- events ---------- */
+  $('#tab-week').addEventListener('click', function () { location.hash = 'week'; showView('week'); });
+  $('#tab-details').addEventListener('click', function () { location.hash = 'details'; showView('details'); });
+  $('#hint-go').addEventListener('click', function () { location.hash = 'details'; showView('details'); });
+  window.addEventListener('hashchange', function () { showView(location.hash === '#details' ? 'details' : 'week'); });
+  $('#wk-prev').addEventListener('click', function () { openWeek(ymd(addDays(parse(currentWeek), -7))); });
+  $('#wk-next').addEventListener('click', function () { openWeek(ymd(addDays(parse(currentWeek), 7))); });
+  $('#wk-select').addEventListener('change', function () { openWeek(this.value); });
+  $('#wk-today').addEventListener('click', async function () { await openWeek(ymd(mondayOf(new Date()))); scrollToToday(); });
+  $('#status').addEventListener('click', function () { if (this.dataset.kind === 'error') flush(); });
+  $('#exp-copy').addEventListener('click', function () { copyText(weekText(currentWeek)); });
+  $('#exp-csv').addEventListener('click', function () { download('attachment-logbook.csv', csv()); });
+  $('#exp-txt').addEventListener('click', function () { download('attachment-logbook.txt', fullText()); });
+  $('#copyClose').addEventListener('click', function () { $('#copyBox').hidden = true; });
+  Object.keys(PROFILE_FIELDS).forEach(function (k) {
+    $('#' + PROFILE_FIELDS[k]).addEventListener('input', function () {
+      profile[k] = this.value;
+      renderAll();
+      clearTimeout(profTimer); profTimer = setTimeout(saveProfile, 800);
+    });
+  });
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') { if (rev !== savedRev) flush(); if (profWant) saveProfile(); }
+  });
+  window.addEventListener('pagehide', function () { if (rev !== savedRev) flush(); });
+
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('./sw.js').catch(function () { /* the app still works online */ });
+  }
+  init();
+})();
+</script>
+</body>
+</html>
